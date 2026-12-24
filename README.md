@@ -89,8 +89,9 @@ Mede de duas origens: a câmera do computador, ou **a janela de uma reunião**
 janela resolve um problema que não tem outra saída: nenhuma dessas plataformas
 entrega o vídeo dos participantes para programa de fora.
 
-Houve uma versão que rodava no navegador, publicada na Vercel, e ela foi
-**removida em 07/10/2026**. O motivo é de uso, e os três pontos são medidos: o
+Houve uma versão que rodava no navegador, e ela **saiu do repositório em
+07/10/2026**. A última publicação segue no ar em [cardiocam.vercel.app](https://cardiocam.vercel.app),
+só como demonstração e sem manutenção. O motivo é de uso, e os três pontos são medidos: o
 navegador congela a aba em segundo plano, então não dá para medir durante a
 reunião; `getDisplayMedia` exige escolher a janela de novo a cada sessão e
 mantém a barra de compartilhamento na tela; e o controle de câmera que o
