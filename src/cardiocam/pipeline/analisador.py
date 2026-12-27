@@ -31,6 +31,7 @@ from cardiocam.dominio.sinal import SerieRGB, SinalPulso
 from cardiocam.rppg import AlgoritmoRPPG, criar_algoritmo
 from cardiocam.sinais import analisar as analisar_espectro
 from cardiocam.sinais import variabilidade
+from cardiocam.sinais.consenso import Consenso, ConsensoEspectral
 from cardiocam.sinais.rectificacao import remover_referencia
 from cardiocam.sinais.janela import JanelaDeslizante
 from cardiocam.visao.detector_face import DetectorFace, DetectorHaar
@@ -129,7 +130,7 @@ def estimar_de_serie(
         janela_s=serie.duracao_s,
     )
 
-    if estimativa.snr_db < config.snr_minimo_db:
+    if not config.exigir_consenso and estimativa.snr_db < config.snr_minimo_db:
         return Falha(SinalSemQualidade(estimativa.snr_db, config.snr_minimo_db))
 
     indices = variabilidade(
@@ -172,6 +173,8 @@ class EstadoQuadro:
     janela_emitida: bool = False
     qualidade: float | None = None
     recusada: bool = False
+    exige_consenso: bool = False
+    consenso: Consenso | None = None
     caracteristicas_ausentes: tuple[str, ...] = ()
 
     @property
@@ -215,6 +218,8 @@ class MonitorCardiaco:
             detector or DetectorHaar(), intervalo_deteccao=2
         )
         self.janela = JanelaDeslizante(fps, self.config)
+        self._consenso = ConsensoEspectral() if self.config.exigir_consenso else None
+        self._ultimo_consenso: Consenso | None = None
 
         self._bpm_suavizado: float | None = None
         self._ultima_analise: AnaliseCompleta | None = None
@@ -263,23 +268,40 @@ class MonitorCardiaco:
 
     def reiniciar(self) -> None:
         """Zera a medição. Usado quando o rosto se perde por tempo demais."""
-        self.janela.limpar()
+        self._limpar_janela()
         self.rastreador.reiniciar()
-        self.extrator.reiniciar()
-        self._invalidar_leitura()
         self._ultimo_instante = None
         if self._vigilante is not None:
             self._vigilante.reiniciar()
+
+    def _limpar_janela(self) -> None:
+        """Descarta o sinal acumulado, e com ele o consenso que dependia dele."""
+        self.janela.limpar()
+        self.extrator.reiniciar()
+        if self._consenso is not None:
+            self._consenso.reiniciar()
+        self._invalidar_leitura()
+
+    def _aplicar_consenso(self, estado: EstadoQuadro, analise: AnaliseCompleta) -> None:
+        consenso = self._consenso.adicionar(analise.espectro)
+        self._ultimo_consenso = estado.consenso = consenso
+        if consenso is not None and consenso.estavel:
+            self._bpm_suavizado = estado.bpm_exibido = consenso.bpm
+            estado.mensagem = "Ritmo estável."
+            return
+        self._bpm_suavizado = estado.bpm_exibido = None
+        estado.mensagem = "Procurando um ritmo que se repita. Fique parado e com luz no rosto."
 
     def _invalidar_leitura(self) -> None:
         self._bpm_suavizado = None
         self._ultima_analise = None
         self._instante_analise = None
+        self._ultimo_consenso = None
 
     def processar(self, quadro: np.ndarray, instante: float) -> EstadoQuadro:
         """Consome um quadro e devolve o estado atualizado."""
         self._quadros_processados += 1
-        estado = EstadoQuadro(instante=instante)
+        estado = EstadoQuadro(instante=instante, exige_consenso=self._consenso is not None)
         if not np.isfinite(instante):
             self.reiniciar()
             estado.contexto_reiniciado = True
@@ -313,9 +335,7 @@ class MonitorCardiaco:
             estado.mensagem = "O quadro precisa ser uma imagem BGR válida."
             return estado
         if self._vigilante is not None and self._vigilante.congelado(quadro, instante):
-            self.janela.limpar()
-            self.extrator.reiniciar()
-            self._invalidar_leitura()
+            self._limpar_janela()
             estado.contexto_reiniciado = True
             estado.codigo_falha = "video_congelado"
             estado.mensagem = "O vídeo está congelado. Aguardando novos quadros."
@@ -329,9 +349,7 @@ class MonitorCardiaco:
         deteccao = self.rastreador.atualizar(quadro)
         if deteccao.falhou:
             if self.rastreador.perdeu_o_rosto:
-                self.janela.limpar()
-                self.extrator.reiniciar()
-                self._invalidar_leitura()
+                self._limpar_janela()
                 estado.contexto_reiniciado = True
             estado.bpm_exibido = None
             estado.instante_analise = None
@@ -341,9 +359,7 @@ class MonitorCardiaco:
 
         estado.caixa = deteccao.desempacotar()
         if getattr(self.rastreador, "contexto_alterado", False):
-            self.janela.limpar()
-            self.extrator.reiniciar()
-            self._invalidar_leitura()
+            self._limpar_janela()
             estado.bpm_exibido = None
             estado.instante_analise = None
             estado.contexto_reiniciado = True
@@ -372,6 +388,7 @@ class MonitorCardiaco:
             else:
                 estado.mensagem = "Medindo."
             estado.analise = self._ultima_analise
+            estado.consenso = self._ultimo_consenso
             return estado
 
         self.janela.marcar_emissao()
@@ -397,6 +414,9 @@ class MonitorCardiaco:
         estado.analise = analise
         estado.instante_analise = instante
         estado.nova_analise = True
+        if self._consenso is not None:
+            self._aplicar_consenso(estado, analise)
+            return estado
         estado.bpm_exibido = self._suavizar(analise.estimativa.bpm)
         estado.mensagem = f"Confiança {analise.estimativa.confianca.value}."
         return estado

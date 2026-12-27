@@ -139,6 +139,14 @@ def construir_painel(
     return painel, textos
 
 
+def _confianca(estado: EstadoQuadro) -> Confianca:
+    if estado.exige_consenso:
+        if estado.consenso is None or not estado.consenso.estavel:
+            return Confianca.DESCARTADA
+        return Confianca(estado.consenso.confianca)
+    return estado.analise.estimativa.confianca if estado.analise else Confianca.BAIXA
+
+
 def compor(quadro: np.ndarray, estado: EstadoQuadro, pincel: PincelTexto) -> np.ndarray:
     """Junta vídeo, marcações, painel e legendas num único quadro exibível."""
     quadro = desenhar_regioes(quadro.copy(), estado)
@@ -158,7 +166,7 @@ def compor(quadro: np.ndarray, estado: EstadoQuadro, pincel: PincelTexto) -> np.
     # Bloco principal: o número grande.
     if estado.bpm_exibido is not None:
         confianca = (
-            estado.analise.estimativa.confianca if estado.analise else Confianca.BAIXA
+            _confianca(estado)
         )
         cor = CORES_CONFIANCA.get(confianca, COR_TEXTO)
         itens.append(ItemTexto(f"{estado.bpm_exibido:.0f}", (16, 10), 64, cor))
@@ -188,7 +196,7 @@ def compor(quadro: np.ndarray, estado: EstadoQuadro, pincel: PincelTexto) -> np.
         linha += 22
         itens.append(
             ItemTexto(
-                f"Confiança: {estimativa.confianca.value}", (16, linha), 16, COR_TEXTO
+                f"Confiança: {_confianca(estado).value}", (16, linha), 16, COR_TEXTO
             )
         )
         linha += 22

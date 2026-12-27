@@ -74,6 +74,12 @@ o sistema tenta fazer isso ao abrir a câmera. Muitas webcams não expõem esses
 controles: a usada no desenvolvimento recusa toda tentativa nos dois backends do
 Windows. A correção por fundo funciona independentemente disso.
 
+**Por que o número demora a aparecer.** Ao vivo, só vira número o ritmo que se repete
+entre janelas. Em sessões montadas só com o ruído de uma webcam real, a regra antiga
+mostrava algum número em 97% delas; a atual, em 1%. Com pulso presente, o primeiro
+número sai entre 15 e 40 segundos. As medições e os limites estão no
+[ADR 0007](docs/adr/0007-consenso-no-tempo-para-publicar.md).
+
 ## Aplicativo de desktop
 
 Um quadrado na tela, com um botão de ligar e desligar, e uma sobreposição num
