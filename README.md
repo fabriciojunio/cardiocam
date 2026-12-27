@@ -1,4 +1,6 @@
-# Cardiocam
+# CardioCam
+
+**[Abrir no navegador](https://cardiocam.vercel.app)**: funciona no computador e no celular, sem instalar. O vídeo não sai do aparelho.
 
 Mede frequência cardíaca a partir de vídeo, sem encostar na pessoa. A câmera
 capta variações de cor da pele causadas pelo fluxo de sangue, e o sistema
@@ -31,7 +33,7 @@ quadro de vídeo
   └─ detecção do rosto (cascata de Haar / Viola-Jones)
       └─ estabilização da caixa (média exponencial + rejeição de saltos)
           └─ regiões de interesse (testa e bochechas)
-              └─ máscara de pele (limiar de crominância em YCrCb)
+              └─ pele escolhida pela cor da própria pessoa
                   └─ média espacial dos pixels  ← 3 números por quadro
                       └─ janela deslizante de 10 s
                           └─ reamostragem em grade temporal uniforme
@@ -95,15 +97,24 @@ Mede de duas origens: a câmera do computador, ou **a janela de uma reunião**
 janela resolve um problema que não tem outra saída: nenhuma dessas plataformas
 entrega o vídeo dos participantes para programa de fora.
 
-Houve uma versão que rodava no navegador, e ela **saiu do repositório em
-07/10/2026**. A última publicação segue no ar em [cardiocam.vercel.app](https://cardiocam.vercel.app),
-só como demonstração e sem manutenção. O motivo é de uso, e os três pontos são medidos: o
-navegador congela a aba em segundo plano, então não dá para medir durante a
-reunião; `getDisplayMedia` exige escolher a janela de novo a cada sessão e
-mantém a barra de compartilhamento na tela; e o controle de câmera que o
-navegador expõe é bem mais pobre que o do driver, o que custou um dia inteiro de
-investigação registrado no [ADR 6](docs/adr/0006-exposicao-contra-taxa-de-quadros.md).
-O histórico do Git guarda aquela implementação inteira, com os 502 testes dela.
+## Página no navegador
+
+A pasta [`web/`](web/LEIAME.md) tem a mesma medição em JavaScript puro, publicada em
+[cardiocam.vercel.app](https://cardiocam.vercel.app). Mede pelo rosto, pelo dedo na câmera do celular, por um
+vídeo gravado ou por uma janela de chamada. Ela tinha saído do repositório em 07/10/2026 e voltou em
+27/12/2026, com três defeitos corrigidos:
+
+| Defeito | Efeito |
+| --- | --- |
+| Abrir a câmera desligava o acompanhamento do rosto | o detector nunca rodava ao vivo |
+| Quadros em intervalos desiguais tratados como iguais | um vídeo de 75 bpm era lido como 79 |
+| Pele escolhida por faixa fixa de cor | tons escuros, e claros sob luz fria, não eram medidos ([ADR 0008](docs/adr/0008-pele-pela-cor-da-propria-pessoa.md)) |
+
+Para medir **durante** uma reunião, use o aplicativo de computador: o navegador congela a aba em segundo
+plano e exige escolher a janela de novo a cada sessão. No celular, nenhum navegador deixa ler a tela de
+outro aplicativo.
+
+## Medir numa chamada
 
 A ressalva que vale para a reunião, e está dita na tela: o vídeo que chega já
 passou por compressão com subamostragem de croma, e o controle de taxa do codec

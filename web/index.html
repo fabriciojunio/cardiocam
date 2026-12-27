@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CardioCam: batimentos pela câmera</title>
+<meta name="description" content="Mede os batimentos do coração pela câmera, sem encostar em nada. O vídeo não sai do seu aparelho.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.svg">
+<link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilos/tokens.css">
+<link rel="stylesheet" href="estilos/estilo.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para a medição</a>
+
+<header class="topo">
+  <div class="miolo">
+    <a class="marca" href="./">
+      <svg viewBox="0 0 40 32" aria-hidden="true">
+        <path d="M1 18h8l3-6 4 16 6-26 5 20 3-4h9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      CardioCam
+    </a>
+    <nav class="nav" aria-label="Seções">
+      <button data-vista="medir" aria-current="page">Medir</button>
+      <button data-vista="historico">Histórico (<span id="contadorHistorico">0</span>)</button>
+      <button data-vista="sobre">Como funciona</button>
+    </nav>
+  </div>
+</header>
+
+<main class="miolo vista" id="conteudo">
+
+<!-- ===================== MEDIR ===================== -->
+<div id="vista-medir">
+  <div class="abertura">
+    <h1>Seus batimentos, pela câmera</h1>
+    <div class="fontes" role="group" aria-label="O que medir">
+      <button id="btnFonteCamera" aria-pressed="true">Meu rosto</button>
+      <button id="btnFonteDedo" aria-pressed="false">Dedo na câmera</button>
+      <button id="btnFonteArquivo" aria-pressed="false">Vídeo gravado</button>
+      <button id="btnFonteTela" aria-pressed="false">Chamada de vídeo</button>
+    </div>
+  </div>
+
+  <div class="bancada">
+    <section class="captura" aria-label="Captura">
+      <!-- Medir outra pessoa é tratar dado de saúde. O botão de começar fica travado sem isto. -->
+      <div class="aviso" id="avisoConsentimento" hidden>
+        <h2>Antes de medir outra pessoa</h2>
+        <p>Batimento cardíaco é dado de saúde, protegido pela LGPD. Quem vai ser medido precisa saber e concordar.</p>
+        <label class="marcar">
+          <input type="checkbox" id="chkConsentimento">
+          <span>A pessoa que vou medir sabe e concordou.</span>
+        </label>
+        <p class="fraco" id="ressalvaCompressao"></p>
+      </div>
+
+      <div class="palco" id="palco">
+        <video id="video" playsinline muted></video>
+        <canvas id="canvasOculto" hidden></canvas>
+        <svg class="contorno" id="contorno" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden>
+          <ellipse cx="50" cy="50" rx="23" ry="38" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="palco-vazio" id="palcoVazio">
+          <svg viewBox="0 0 112 96" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+            <path d="M4 24V8a4 4 0 0 1 4-4h18M86 4h18a4 4 0 0 1 4 4v16M108 72v16a4 4 0 0 1-4 4H86M26 92H8a4 4 0 0 1-4-4V72"/>
+            <ellipse cx="56" cy="46" rx="21" ry="28"/>
+          </svg>
+          <p>Fique de frente para a luz e apoie o aparelho, se puder.</p>
+          <p class="fraco">Nada é gravado. O vídeo não sai deste aparelho.</p>
+        </div>
+        <div class="progresso" id="barraProgresso"><i></i></div>
+      </div>
+
+      <p class="estado" id="estado" role="status">Pronto para começar.</p>
+
+      <div class="acoes">
+        <button class="botao botao-principal" id="btnIniciar">Medir agora</button>
+        <button class="botao botao-principal" id="btnParar" disabled>Parar medição</button>
+        <button class="botao" id="btnLuz" aria-pressed="false">Iluminar com a tela</button>
+      </div>
+
+      <div class="campo" id="campoDispositivo" hidden>
+        <label for="dispositivo">Câmera</label>
+        <select id="dispositivo"></select>
+      </div>
+      <input type="file" id="arquivoVideo" accept="video/*" aria-label="Vídeo gravado" hidden>
+    </section>
+
+    <section class="resultado" aria-label="Resultado">
+      <div class="tira">
+        <div class="leitura">
+          <p class="leitura-valor">
+            <output id="bpm" class="numerao" data-vazio="sim">--</output>
+            <span class="unidade">batimentos<br>por minuto</span>
+          </p>
+          <p class="selo" id="selo" data-nivel="vazio">Aguardando</p>
+        </div>
+        <canvas id="canvasOnda" width="600" height="160" role="img" aria-label="Onda do pulso medido"></canvas>
+      </div>
+
+      <dl class="condicoes">
+        <div id="condLuz"><dt>Luz no rosto</dt><dd>--</dd></div>
+        <div id="condRosto"><dt>Rosto</dt><dd>--</dd></div>
+        <div id="condRitmo"><dt>Ritmo</dt><dd>--</dd></div>
+      </dl>
+
+      <div class="guardar">
+        <h2>Guardar esta medição</h2>
+        <div class="campo">
+          <label for="pessoa">Nome (opcional)</label>
+          <input type="text" id="pessoa" list="pessoasConhecidas" autocomplete="off" maxlength="60">
+          <datalist id="pessoasConhecidas"></datalist>
+        </div>
+        <div class="campo">
+          <label for="observacao">Observação (opcional)</label>
+          <input type="text" id="observacao" placeholder="Em repouso, depois do exercício" autocomplete="off" maxlength="80">
+        </div>
+        <button class="botao" id="btnSalvar" disabled>Guardar medição</button>
+      </div>
+    </section>
+  </div>
+
+  <details class="tecnico">
+    <summary>Detalhes técnicos da medição</summary>
+    <div class="tecnico-corpo">
+      <div>
+        <dl class="dados">
+          <div><dt>Relação sinal-ruído</dt><dd id="dadoSnr">--</dd></div>
+          <div><dt>Janelas analisadas</dt><dd id="dadoJanelas">--</dd></div>
+          <div><dt>Dispersão entre janelas</dt><dd id="dadoDispersao">--</dd></div>
+          <div><dt>Taxa de quadros</dt><dd id="dadoFps">--</dd></div>
+          <div><dt>Resolução da câmera</dt><dd id="dadoResolucao">--</dd></div>
+        </dl>
+      </div>
+      <div class="espectro">
+        <h2>Força de cada ritmo no sinal</h2>
+        <canvas id="canvasEspectro" width="600" height="160" role="img" aria-label="Espectro do sinal entre 45 e 198 batimentos por minuto"></canvas>
+        <div class="eixo"><span>45</span><span>96</span><span>147</span><span>198 bpm</span></div>
+      </div>
+      <div class="campo">
+        <label for="algoritmo">Método</label>
+        <select id="algoritmo">
+          <option value="pos" selected>POS, plano ortogonal à pele</option>
+          <option value="chrom">CHROM, crominância</option>
+          <option value="verde">GREEN, só o canal verde</option>
+        </select>
+      </div>
+      <div class="acoes">
+        <button class="botao" id="btnDiagnostico">Copiar diagnóstico</button>
+        <a class="botao" href="diagnostico.html">Testar as câmeras</a>
+      </div>
+    </div>
+  </details>
+</div>
+
+<!-- ===================== HISTÓRICO ===================== -->
+<div id="vista-historico" hidden>
+  <div class="abertura"><h1>Medições guardadas</h1></div>
+  <div class="barra-tabela">
+    <div class="campo">
+      <label for="filtroPessoa">Pessoa</label>
+      <select id="filtroPessoa"></select>
+    </div>
+    <button class="botao" id="btnExportar">Exportar CSV</button>
+    <button class="botao botao-perigo" id="btnLimpar">Apagar tudo</button>
+  </div>
+  <div class="tabela-caixa" tabindex="0" role="region" aria-label="Tabela de medições">
+    <table class="tabela" id="tabelaHistorico">
+      <thead>
+        <tr>
+          <th scope="col">Data</th><th scope="col">Pessoa</th><th scope="col" class="num">Batimentos</th>
+          <th scope="col">Confiança</th><th scope="col">Observação</th><th scope="col"><span class="so-leitor">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="vazio-aviso" id="historicoVazio">Nenhuma medição guardada. Meça e toque em "Guardar medição".</p>
+  </div>
+  <p class="resumo-pessoa" id="resumoPessoa" hidden></p>
+</div>
+
+<!-- ===================== COMO FUNCIONA ===================== -->
+<article class="texto" id="vista-sobre" hidden>
+  <h1>Como a câmera enxerga o pulso</h1>
+  <p>
+    A cada batida chega mais sangue à pele do rosto, e ela reflete um pouco menos
+    de luz. A mudança é de 0,1% a 1%, invisível a olho nu. A página faz a média de
+    milhares de pontos da testa e das bochechas até essa variação aparecer, e
+    procura nela um ritmo que se repete.
+  </p>
+
+  <h2>Por que o número demora, e às vezes não aparece</h2>
+  <p>
+    Câmera tem ruído, e ruído também forma ritmos por acaso. O número só é
+    mostrado quando o mesmo ritmo se mantém por várias janelas seguidas, o que
+    leva de 15 a 40 segundos. Se ele não se firmar, a página mostra <strong>--</strong>
+    e diz o que está atrapalhando. Nunca chuta.
+  </p>
+
+  <h2>Qualquer tom de pele</h2>
+  <p>
+    A página não usa uma faixa fixa de "cor de pele", que falha em pele escura e
+    também em pele clara sob luz fria. Ela aprende a cor do rosto que está na
+    frente e acompanha aquela cor. Em simulação, os dez tons da escala Monk foram
+    medidos sob cinco condições de luz com erro de até 1 batimento. Simulação não
+    substitui pessoas: esse teste com voluntários ainda não foi feito.
+  </p>
+
+  <h2>Para medir bem</h2>
+  <ul>
+    <li><strong>Luz de frente.</strong> De lado ou por trás, o rosto fica na sombra. No escuro, use "Iluminar com a tela" e aproxime o rosto.</li>
+    <li><strong>Fique parado e sem falar</strong> até o número aparecer.</li>
+    <li><strong>Desligue filtros e câmeras virtuais.</strong> Suavizar a pele apaga o pulso.</li>
+    <li><strong>No celular, o dedo é o mais confiável.</strong> Cubra a câmera de trás e o flash com a ponta do dedo, sem apertar.</li>
+    <li>Para comparar com relógio ou oxímetro, meça ao mesmo tempo.</li>
+  </ul>
+
+  <h2>Em chamada de vídeo</h2>
+  <p>
+    "Chamada de vídeo" mede o rosto que aparece numa janela do Teams, Meet, Zoom ou
+    WhatsApp. É menos confiável, porque a compressão da chamada descarta justamente
+    a variação que interessa. Deixe a pessoa em destaque e a janela grande. A
+    pessoa precisa saber e concordar.
+  </p>
+
+  <h2>O que a página não é</h2>
+  <p>
+    Não é aparelho médico e não serve para diagnóstico. Se você sente algo
+    diferente, procure atendimento. Em emergência, ligue 192.
+  </p>
+
+  <h2>Privacidade</h2>
+  <p>
+    Todo o cálculo acontece no seu navegador. Não existe servidor recebendo
+    vídeo nem resultado, e a página é proibida de se conectar a qualquer outro
+    endereço. O que você guarda fica só neste aparelho, e "Apagar tudo" remove.
+  </p>
+</article>
+
+</main>
+
+<footer class="rodape">
+  <div class="miolo">
+    <span><strong>Não é aparelho médico.</strong> Não use para diagnóstico.</span>
+    <span>O vídeo não sai deste aparelho.</span>
+  </div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

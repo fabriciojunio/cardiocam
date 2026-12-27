@@ -56,6 +56,7 @@ CB_MINIMO, CB_MAXIMO = 77, 127
 # estragando a medição.
 Y_MINIMO, Y_MAXIMO = 40, 250
 Y_MINIMO_LOCALIZACAO = 10
+SATURACAO = 254
 
 
 def mascara_pele(
@@ -96,6 +97,31 @@ def mascara_pele(
     binaria = cv2.morphologyEx(binaria, cv2.MORPH_OPEN, nucleo)
     binaria = cv2.morphologyEx(binaria, cv2.MORPH_CLOSE, nucleo)
     return binaria.astype(bool)
+
+
+def selecionar_pele(recorte_bgr: np.ndarray) -> np.ndarray:
+    """Pixels parecidos com a cor predominante do recorte, em qualquer tom de pele.
+
+    O recorte já vem de dentro do rosto, então não é preciso perguntar se a cor
+    é "de pele". A faixa fixa de `mascara_pele` fazia essa pergunta e errava por
+    tom e por luz: com metade da luz aceitava 0% dos dois tons mais escuros da
+    escala Monk, e sob luz fria, 0% dos três mais claros. Aqui a referência é a
+    mediana da própria pessoa, e o que sai é cabelo, sombra dura e reflexo.
+    """
+    planos = recorte_bgr.reshape(-1, 3).astype(float)
+    soma = planos.sum(axis=1)
+    brilho_tipico = float(np.median(soma)) if soma.size else 0.0
+    if brilho_tipico <= 0:
+        return np.zeros(recorte_bgr.shape[:2], dtype=bool)
+
+    dentro = (soma > 0.5 * brilho_tipico) & (soma < 1.6 * brilho_tipico)
+    dentro &= planos.max(axis=1) < SATURACAO
+    cor = planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
+    desvio = np.abs(cor - np.median(cor, axis=0)).max(axis=1)
+    # Em pele escura ou com pouca luz o ruído do sensor espalha mais a cor, e a
+    # tolerância acompanha esse espalhamento.
+    dentro &= desvio <= max(0.05, 4.0 * float(np.median(desvio)))
+    return dentro.reshape(recorte_bgr.shape[:2])
 
 
 def proporcao_de_pele(imagem_bgr: np.ndarray) -> float:

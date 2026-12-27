@@ -18,7 +18,7 @@ from cardiocam.dominio.resultado import Falha, Ok, Resultado
 from cardiocam.visao.fundo import media_do_fundo
 from cardiocam.visao.geometria import Retangulo
 from cardiocam.visao.olhos import DetectorOlhos, Olhos, regioes_ancoradas
-from cardiocam.visao.pele import mascara_pele
+from cardiocam.visao.pele import selecionar_pele
 from cardiocam.visao.roi import RegiaoInteresse, regioes_de
 
 PIXELS_MINIMOS = 50
@@ -170,7 +170,7 @@ class ExtratorRGB:
         selecao = np.ones(planos.shape[0], dtype=bool)
 
         if self.usar_mascara_pele:
-            pele = mascara_pele(recorte).reshape(-1)
+            pele = selecionar_pele(recorte).reshape(-1)
             if int(np.count_nonzero(pele)) >= self.pixels_minimos:
                 selecao = pele
 
@@ -203,7 +203,7 @@ class ExtratorRGB:
         planos = recorte.reshape(-1, 3).astype(float)
 
         if self.usar_mascara_pele:
-            mascara = mascara_pele(recorte)
+            mascara = selecionar_pele(recorte)
             selecionados = planos[mascara.reshape(-1)]
             # Se a segmentação foi severa demais, é melhor usar tudo do que
             # descartar a região inteira.
@@ -246,7 +246,7 @@ class ExtratorRGB:
             if recorte.size == 0:
                 continue
             area_total += recorte.shape[0] * recorte.shape[1]
-            pixels_pele += int(np.count_nonzero(mascara_pele(recorte)))
+            pixels_pele += int(np.count_nonzero(selecionar_pele(recorte)))
             selecao = self._selecao_estavel(recorte, indice)
             if selecao is None:
                 continue
