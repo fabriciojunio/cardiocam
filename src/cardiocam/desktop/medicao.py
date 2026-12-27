@@ -118,7 +118,7 @@ class LacoDeMedicao(QThread):
     def __init__(self, origem: Origem, config: ConfiguracaoAnalise | None = None) -> None:
         super().__init__()
         self.origem = origem
-        self.config = config or ConfiguracaoAnalise()
+        self.config = config or ConfiguracaoAnalise.ao_vivo()
         self._rodando = False
         self._parada = Event()
 
@@ -257,11 +257,15 @@ class LacoDeMedicao(QThread):
         # selo: o selo diz o que a relação sinal-ruído mostra, e a recusa diz o
         # que o modelo de qualidade decidiu. São duas informações diferentes, e
         # juntá-las numa só esconderia qual das duas reprovou a janela.
-        recusado = veredito is not None and veredito.recusa
+        recusado = estado.recusada
+        if estado.exige_consenso:
+            confianca = estado.consenso.confianca if estado.consenso else "aguardando"
+        else:
+            confianca = "descartada" if recusado else confianca_de(snr)
         self.leitura_pronta.emit(
             LeituraNaTela(
                 bpm=None if recusado else estado.bpm_exibido,
-                confianca="descartada" if recusado else confianca_de(snr),
+                confianca=confianca,
                 snr_db=snr,
                 progresso=estado.progresso,
                 mensagem=estado.mensagem,

@@ -130,3 +130,24 @@ jobs:
 
       - name: Comparar os algoritmos
         run: cardiocam avaliar
+
+  pagina:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Testes de sinal, tons de pele e contraste
+        working-directory: web
+        run: npm test && npm run test:tons && npm run test:contraste
+      - name: Página num Chrome de verdade, com e sem pulso
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/*azure*.list
+          sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0
+          pip install -e .
+          bash web/testes/navegador/com_e_sem_pulso.sh

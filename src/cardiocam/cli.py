@@ -40,6 +40,7 @@ def _configuracao(argumentos: argparse.Namespace) -> ConfiguracaoAnalise:
         banda=BandaCardiaca(argumentos.bpm_minimo / 60.0, argumentos.bpm_maximo / 60.0),
         algoritmo=argumentos.algoritmo,
         modelo_qualidade=getattr(argumentos, "modelo_qualidade", None),
+        exigir_consenso=getattr(argumentos, "exigir_consenso", False),
     )
 
 
@@ -110,7 +111,8 @@ def _comando_ao_vivo(argumentos: argparse.Namespace) -> int:
 
     print(
         "Fique de frente para a câmera, bem iluminado e o mais parado possível.\n"
-        "A primeira leitura aparece depois de encher a janela de análise."
+        "O número só aparece quando o mesmo ritmo se repete, em geral entre 20 e 40\n"
+        "segundos. Sem ritmo claro, o programa continua procurando e não mostra nada."
     )
     sessao = executar(fonte, _configuracao(argumentos))
     print()
@@ -391,6 +393,10 @@ def _comando_qualidade(argumentos: argparse.Namespace) -> int:
     return 0
 
 
+# Ao vivo decide a repetição do ritmo entre janelas de 10 s, e não a janela isolada.
+OPCOES_AO_VIVO = {"janela": 10.0, "passo": 1.0, "exigir_consenso": True}
+
+
 def _adicionar_opcoes_analise(analisador: argparse.ArgumentParser) -> None:
     analisador.add_argument("--modelo-qualidade", type=_modelo_qualidade,
                             help="modelo JSON verificado, sem substituir o distribuído")
@@ -450,7 +456,7 @@ def construir_analisador() -> argparse.ArgumentParser:
     ao_vivo.add_argument("--largura", type=int, default=640)
     ao_vivo.add_argument("--altura", type=int, default=480)
     _adicionar_opcoes_analise(ao_vivo)
-    ao_vivo.set_defaults(funcao=_comando_ao_vivo)
+    ao_vivo.set_defaults(funcao=_comando_ao_vivo, **OPCOES_AO_VIVO)
 
     arquivo = subcomandos.add_parser("arquivo", help="analisa um vídeo gravado")
     arquivo.add_argument("caminho", help="caminho do arquivo de vídeo")
@@ -487,7 +493,7 @@ def construir_analisador() -> argparse.ArgumentParser:
     tela.add_argument("--altura", type=int, default=480)
     tela.add_argument("--fps", type=float, default=30.0)
     _adicionar_opcoes_analise(tela)
-    tela.set_defaults(funcao=_comando_tela)
+    tela.set_defaults(funcao=_comando_tela, **OPCOES_AO_VIVO)
 
     diagnostico = subcomandos.add_parser(
         "diagnostico",

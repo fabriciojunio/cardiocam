@@ -60,7 +60,7 @@ class Transmissor:
 def medir_e_transmitir(fonte, transmissor, sessao, duracao_s=300, config=None, detector=None):
     if not np.isfinite(duracao_s) or not 0 < duracao_s <= 3600:
         raise ValueError("Duração da sessão inválida.")
-    config = config or ConfiguracaoAnalise(janela_s=25)
+    config = config or ConfiguracaoAnalise.ao_vivo()
     monitor = MonitorCardiaco(fps=fonte.fps, config=config, detector=detector)
     juiz = JuizDeQualidade(config.amostras_por_janela(fonte.fps), caminho_modelo=config.modelo_qualidade)
     inicio = ultimo_envio = None

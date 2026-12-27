@@ -1,6 +1,6 @@
 """Registro de leituras e recusas, sem guardar quadros de vídeo."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 from cardiocam.dominio.estimativa import EstimativaBPM
 
@@ -29,9 +29,14 @@ class RegistroMedicao:
         instantes = estado.analise.instantes_originais if estado.analise is not None else None
         intervalos = np.diff(instantes) if instantes is not None else np.array([])
         validos = intervalos.size > 0 and np.all(np.isfinite(intervalos)) and np.all(intervalos > 0)
+        estimativa = estado.analise.estimativa if estado.analise is not None else None
+        if estimativa is not None and estado.consenso is not None and estado.consenso.estavel:
+            # Vale o que a tela mostrou, que vem do conjunto das janelas.
+            bpm = estado.consenso.bpm
+            estimativa = replace(estimativa, bpm=bpm, frequencia_hz=bpm / 60.0)
         return cls(
             estado.instante,
-            estado.analise.estimativa if estado.analise is not None else None,
+            estimativa,
             estado.bpm_exibido is not None and not estado.recusada,
             estado.qualidade, estado.codigo_falha, estado.mensagem,
             estado.idade_analise_s, estado.caracteristicas_ausentes,

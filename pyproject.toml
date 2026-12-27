@@ -9,7 +9,7 @@ description = "Medição de frequência cardíaca sem contato a partir de vídeo
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = { text = "MIT" }
-authors = [{ name = "Junio Andrade" }]
+authors = [{ name = "Fabricio Junio Almeida Dias" }]
 keywords = ["rppg", "fotopletismografia", "processamento-de-sinais", "visao-computacional"]
 classifiers = [
     "Programming Language :: Python :: 3.12",

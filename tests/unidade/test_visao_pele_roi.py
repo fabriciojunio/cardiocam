@@ -8,7 +8,9 @@ import pytest
 
 from cardiocam.visao.geometria import Retangulo
 from cardiocam.visao.pele import (
+    cor_tipica,
     Y_MINIMO_LOCALIZACAO,
+    selecionar_pele,
     descartar_extremos,
     mascara_pele,
     proporcao_de_pele,
@@ -250,3 +252,61 @@ def test_regiao_central_evita_as_bordas(caixa: Retangulo) -> None:
     central = regioes_de(caixa, RegiaoInteresse.ROSTO_CENTRAL)[0]
     assert central.x > caixa.x
     assert central.direita < caixa.direita
+
+
+# --------------------------------------------------------------------------
+# Escolha da pele dentro do rosto, em qualquer tom
+# --------------------------------------------------------------------------
+MONK = (
+    "f6ede4", "f3e7db", "f7ead0", "eadaba", "d7bd96",
+    "a07e56", "825c43", "604134", "3a312a", "292420",
+)
+LUZES = {
+    "neutra": (1.0, 1.0, 1.0),
+    "fria": (0.88, 1.0, 1.18),
+    "quente": (1.12, 1.0, 0.75),
+    "metade": (0.5, 0.5, 0.5),
+    "pouca": (0.3, 0.3, 0.3),
+}
+
+
+def recorte_de_rosto(tom: str, luz: tuple[float, float, float]) -> tuple[np.ndarray, np.ndarray]:
+    """Bochecha com ruído de sensor, sombra leve e uma mecha de cabelo no topo."""
+    gerador = np.random.default_rng(7)
+    rgb = np.array([int(tom[i : i + 2], 16) for i in (0, 2, 4)]) * np.array(luz)
+    sombra = np.linspace(1.0, 0.8, 60)[None, :, None]
+    imagem = np.broadcast_to(rgb * sombra, (60, 60, 3)).copy()
+    cabelo = np.zeros((60, 60), dtype=bool)
+    cabelo[:12] = True
+    imagem[cabelo] *= 0.15
+    imagem += gerador.normal(0.0, 1.5, imagem.shape)
+    return np.clip(imagem, 0, 253).astype(np.uint8)[..., ::-1].copy(), cabelo
+
+
+@pytest.mark.parametrize("luz", LUZES)
+@pytest.mark.parametrize("tom", MONK)
+def test_pele_e_escolhida_em_qualquer_tom_e_luz(tom: str, luz: str) -> None:
+    recorte, cabelo = recorte_de_rosto(tom, LUZES[luz])
+    pele = selecionar_pele(recorte)
+    assert pele[~cabelo].mean() > 0.8
+    assert pele[cabelo].mean() < 0.2
+
+
+def test_recorte_preto_nao_tem_pele() -> None:
+    assert not selecionar_pele(np.zeros((20, 20, 3), dtype=np.uint8)).any()
+
+
+@pytest.mark.parametrize("tom", MONK[:8])
+def test_franja_que_cobre_a_testa_nao_e_tomada_por_pele(tom: str) -> None:
+    testa, _ = recorte_de_rosto(tom, LUZES["neutra"])
+    testa[:35] = (testa[:35] * 0.15).astype(np.uint8)
+    bochecha, _ = recorte_de_rosto(tom, LUZES["neutra"])
+    pele = selecionar_pele(testa, cor_tipica(bochecha))
+    assert pele[35:].mean() > 0.8
+    assert pele[:35].mean() < 0.05
+
+
+def test_lado_do_rosto_na_sombra_continua_sendo_pele() -> None:
+    claro, cabelo = recorte_de_rosto(MONK[5], LUZES["neutra"])
+    sombra = (claro * 0.6).astype(np.uint8)
+    assert selecionar_pele(sombra, cor_tipica(claro))[~cabelo].mean() > 0.8

@@ -38,7 +38,7 @@ def executar(a):
             transmissor = Transmissor(a.url, token, a.consentimento)
             try:
                 medir_e_transmitir(fonte, transmissor, a.sessao, a.duracao,
-                                   ConfiguracaoAnalise(janela_s=a.janela, modelo_qualidade=a.modelo_qualidade))
+                                   ConfiguracaoAnalise.ao_vivo(janela_s=a.janela, modelo_qualidade=a.modelo_qualidade))
             finally:
                 fonte.fechar()
                 transmissor.fechar()
@@ -75,7 +75,7 @@ def adicionar_comandos(subcomandos):
     camera = s.add_parser("camera", help="mede e transmite antes da compressão de vídeo")
     camera.add_argument("--camera", type=int, default=0)
     camera.add_argument("--duracao", type=float, default=300)
-    camera.add_argument("--janela", type=float, default=25)
+    camera.add_argument("--janela", type=float, default=10.0)
     camera.add_argument("--url", required=True)
     from cardiocam.cli import _modelo_qualidade
     camera.add_argument("--modelo-qualidade", type=_modelo_qualidade)
