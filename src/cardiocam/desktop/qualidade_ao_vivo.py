@@ -68,6 +68,10 @@ def aplicar_veredito(juiz, estado) -> Veredito | None:
     if veredito is not None:
         estado.qualidade = veredito.probabilidade
         estado.caracteristicas_ausentes = veredito.caracteristicas_ausentes
+        if estado.exige_consenso:
+            # Quem decide é a repetição do ritmo. O modelo foi treinado em simulação e
+            # aqui só informa: com veto, ele recusaria janelas reais corretas.
+            return veredito
         estado.recusada = veredito.recusa
         if veredito.recusa:
             estado.bpm_exibido = None

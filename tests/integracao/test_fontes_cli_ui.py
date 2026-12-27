@@ -454,9 +454,11 @@ def test_video_mais_curto_que_a_janela_avisa_o_motivo(capsys) -> None:
 
 
 def test_janela_padrao_da_linha_de_comando() -> None:
-    """A janela padrão de 25 s foi escolhida por medição em rosto real: passar
-    de 15 para 25 derrubou a dispersão entre janelas de 8,7 para 3,2 bpm."""
-    assert construir_analisador().parse_args(["ao-vivo"]).janela == 25.0
+    """Ao vivo vale a configuração em que o consenso foi calibrado. O vídeo gravado
+    segue com 25 s, que derrubou a dispersão entre janelas de 8,7 para 3,2 bpm."""
+    for comando in ("ao-vivo", "tela"):
+        opcoes = construir_analisador().parse_args([comando])
+        assert (opcoes.janela, opcoes.passo, opcoes.exigir_consenso) == (10.0, 1.0, True)
 
 
 def test_simulacao_padrao_tem_tempo_para_medir():

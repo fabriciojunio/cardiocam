@@ -1,0 +1,15 @@
+{
+  "text": [
+    ["--text", "--bg"], ["--text", "--surface"], ["--text", "--surface-muted"], ["--text", "--grade-forte"],
+    ["--text-muted", "--bg"], ["--text-muted", "--surface"], ["--text-muted", "--surface-muted"], ["--text-muted", "--grade-fina"],
+    ["--on-primary", "--primary"], ["--on-primary", "--primary-hover"],
+    ["--marca", "--bg"], ["--marca", "--surface"],
+    ["--success", "--success-subtle"], ["--success", "--surface"],
+    ["--warning", "--warning-subtle"], ["--warning", "--surface"],
+    ["--danger", "--danger-subtle"], ["--danger", "--surface"]
+  ],
+  "nonText": [
+    ["--border-strong", "--bg"], ["--border-strong", "--surface"],
+    ["--focus-ring", "--bg"], ["--focus-ring", "--surface"], ["--primary", "--surface"]
+  ]
+}

@@ -48,8 +48,18 @@ class ConfiguracaoAnalise:
     ganho diferente por canal e escapa dessa projeção. Como o fundo não tem
     pulso, ele mede a perturbação diretamente."""
 
+    exigir_consenso: bool = False
+    """Publica só o ritmo que se repete entre janelas, no lugar do corte de cada
+    janela pela relação sinal-ruído. É o modo das medições ao vivo; os experimentos
+    continuam avaliando janela por janela."""
+
     modelo_qualidade: str | None = None
     """Modelo optativo verificado; None conserva o modelo distribuído."""
+
+    @classmethod
+    def ao_vivo(cls, **alteracoes: object) -> "ConfiguracaoAnalise":
+        """Configuração em que a regra de consenso foi calibrada."""
+        return cls(janela_s=10.0, passo_s=1.0, exigir_consenso=True).com(**alteracoes)
 
     def amostras_por_janela(self, fps: float) -> int:
         return max(2, int(round(self.janela_s * fps)))

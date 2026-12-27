@@ -1,0 +1,54 @@
+/*
+  Única fonte de cor, tipo, espaço e forma. O porquê de cada valor está em
+  DESIGN.md. Nenhuma outra folha escreve cor.
+*/
+:root {
+  color-scheme: light;
+
+  /* Papel de eletrocardiograma: base branca e retícula rosada. */
+  --bg: #f7f4f4;
+  --surface: #ffffff;
+  --surface-muted: #f1ecec;
+  --grade-fina: #f9e1e2;
+  --grade-forte: #f0bfc3;
+
+  /* Tinta do traçado. */
+  --text: #1d1a24;
+  --text-muted: #5b5563;
+  --primary: #1d1a24;
+  --primary-hover: #3a3546;
+  --on-primary: #ffffff;
+
+  /* Carmim da retícula impressa. Marca e foco, nunca estado. */
+  --marca: #ad1a40;
+
+  --border: #ddd5d6;
+  --border-strong: #857c84;
+  --focus-ring: #ad1a40;
+
+  --success: #17603c;
+  --success-subtle: #e2f2e9;
+  --warning: #7d4a00;
+  --warning-subtle: #fcefd6;
+  --danger: #9b2c0a;
+  --danger-subtle: #fbe8e0;
+
+  --fonte: "Archivo", "Segoe UI", system-ui, sans-serif;
+
+  --texto-p: 0.875rem;
+  --texto-m: 1rem;
+  --texto-g: 1.25rem;
+  --texto-xg: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+  --texto-leitura: clamp(6rem, 4.5rem + 6vw, 10rem);
+
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e6: 24px;
+  --e8: 32px;
+  --e12: 48px;
+
+  --raio: 6px;
+  --quadrado: 8px;
+}

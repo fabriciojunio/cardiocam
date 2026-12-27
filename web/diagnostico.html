@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cardiocam: diagnóstico de câmera</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilos/tokens.css">
+<link rel="stylesheet" href="estilos/estilo.css">
+</head>
+<body>
+
+<main class="miolo diag">
+  <h1>Diagnóstico de câmera</h1>
+  <p class="sub">
+    Esta página não mede nada. Ela abre cada câmera do aparelho, uma por uma, e
+    relata exatamente o que aconteceu com cada uma. Serve para saber a causa de
+    uma falha em vez de adivinhar.
+  </p>
+
+  <div class="acoes">
+    <button class="botao botao-principal" id="btnRodar">Rodar diagnóstico</button>
+    <button class="botao" id="btnCopiar" disabled>Copiar resultado</button>
+    <a class="botao" href="index.html">Voltar</a>
+  </div>
+
+  <p class="estado" id="estado">Clique em rodar. O navegador vai pedir permissão de câmera.</p>
+
+  <section tabindex="0" aria-label="Ambiente">
+    <h2>Ambiente</h2>
+    <table><tbody id="tabelaAmbiente"></tbody></table>
+  </section>
+
+  <section tabindex="0" aria-label="Câmeras encontradas">
+    <h2>Câmeras encontradas</h2>
+    <div id="semCameras" class="fraco">Ainda não rodou.</div>
+    <table id="tabelaCameras" hidden>
+      <thead>
+        <tr>
+          <th>Câmera</th><th>Abriu</th><th>Entregou imagem</th>
+          <th>Resolução</th><th>Quadros por segundo</th><th>Detalhe</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Prévia da primeira que funcionou</h2>
+    <video id="previa" playsinline muted autoplay></video>
+    <p class="fraco" id="legendaPrevia">Nenhuma ainda.</p>
+  </section>
+
+  <section>
+    <h2>Resultado para copiar</h2>
+    <pre id="saida">Ainda não rodou.</pre>
+  </section>
+</main>
+
+<script type="module" src="js/diagnostico.js"></script>
+</body>
+</html>
