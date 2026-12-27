@@ -54,6 +54,12 @@ cardíaca e ganho diferente por canal:
 | Sem rectificação | 1 de 16 |
 | Com rectificação | 16 de 16 |
 
+Remedido em 27/12/2026 com o ganho de cada canal sorteado, pulso de 0,3% e balanço
+de até 2%: 178 de 400 sem a rectificação e 400 de 400 com ela. O cenário importa:
+quando os canais oscilam em sentidos opostos, o POS se corrige sozinho. O teste é
+`tests/integracao/test_fundo_balanco_de_branco.py`. A simulação dá ao fundo
+exatamente a mesma perturbação do rosto, então o ganho real deve ser menor.
+
 O porte para o navegador, que existiu até 07/10/2026, reproduzia o resultado: 0 de 5 sem, 5 de 5 com.
 
 ## Consequências
