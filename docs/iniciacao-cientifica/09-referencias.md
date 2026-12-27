@@ -16,9 +16,11 @@ imaging using ambient light. *Optics Express*, v. 16, n. 26, p. 21434-21445,
 2008.
 
 O artigo que mostrou que dá para fazer isso com luz ambiente e câmera comum.
-É a origem do método GREEN e a fonte da faixa de amplitude que usamos como
-realista: **0,1% a 1%** de variação de intensidade. Também é a origem da escolha
+É a origem do método GREEN e da escolha
 do canal verde, por causa do máximo de absorção da hemoglobina perto de 540 nm.
+
+A faixa de **0,1% a 1%** que o projeto trata como realista é uma hipótese de
+trabalho. Falta confirmá-la no texto completo de uma fonte antes de citá-la.
 
 **DE HAAN, G.; JEANNE, V.** Robust pulse rate from chrominance-based rPPG.
 *IEEE Transactions on Biomedical Engineering*, v. 60, n. 10, p. 2878-2886, 2013.

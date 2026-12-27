@@ -528,8 +528,8 @@ export class Medidor {
       A correção é **medida**, não assumida.
 
       Ela foi criada para cancelar o controle automático da câmera, e nisso
-      funciona: medida antes, levou os acertos de 1 em 16 para 16 em 16 sob
-      balanço de branco oscilando. Mas ela depende de a referência ser de fato
+      funciona: em 400 casos simulados com balanço de branco oscilando, os
+      acertos foram de 178 para 400. Mas ela depende de a referência ser de fato
       iluminação, e isso não se garante por construção.
 
       Num enquadramento com roupão claro ocupando metade do quadro, aplicá-la

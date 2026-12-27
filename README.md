@@ -47,8 +47,8 @@ quadro de vídeo
 Alguns pontos que decidem se funciona ou não:
 
 **Por que a média espacial é indispensável.** A variação de intensidade causada
-pelo pulso fica na casa de 0,1% a 1%, abaixo do ruído de leitura de um pixel
-isolado. Como esse ruído é aproximadamente independente entre pixels, promediar
+pelo pulso é muito pequena, abaixo do ruído de leitura de um pixel isolado. Nas
+simulações deste projeto o valor realista adotado é 0,3%. Como esse ruído é aproximadamente independente entre pixels, promediar
 N deles reduz o desvio por um fator de √N. É isso que faz o sinal emergir.
 
 **Por que estabilizar a caixa do rosto.** A cascata redetecta o rosto do zero a
@@ -69,7 +69,9 @@ Esse passo fecha um buraco que os métodos cromáticos deixam. CHROM e POS parte
 da hipótese de que a distorção é proporcional nos três canais, o que vale para
 mudança de brilho mas não para o balanço de branco automático, que ajusta cada
 canal separadamente. Em cenário com balanço de branco oscilando dentro da banda
-cardíaca, a taxa de acerto foi de 1 em 16 sem a correção para 16 em 16 com ela.
+cardíaca e ganho sorteado em cada canal, o POS acertou 178 de 400 casos simulados
+sem a correção e os 400 com ela (`tests/integracao/test_fundo_balanco_de_branco.py`).
+Na prática a diferença deve ser menor: a parede não recebe exatamente a mesma luz.
 
 O ideal seria simplesmente desligar exposição e balanço de branco automáticos, e
 o sistema tenta fazer isso ao abrir a câmera. Muitas webcams não expõem esses

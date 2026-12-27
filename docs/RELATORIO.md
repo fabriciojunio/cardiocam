@@ -14,7 +14,8 @@ para os capilares da pele. Mais hemoglobina no caminho da luz significa mais
 absorção e menos luz refletida de volta ao sensor. A pele, portanto, escurece e
 clareia no ritmo do coração.
 
-O problema é a escala do efeito. A variação de intensidade fica entre 0,1% e 1%,
+O problema é a escala do efeito. A variação de intensidade é muito pequena (as
+simulações usam de 0,1% a 2%),
 frequentemente abaixo do ruído de leitura de um único pixel, e vem misturada com
 variações de iluminação e movimento que são uma ou duas ordens de grandeza
 maiores. O trabalho consiste em recuperar esse sinal.
@@ -278,6 +279,12 @@ com alguns atrasos, canal a canal, antes do algoritmo rPPG.
 | --- | ---: |
 | Sem rectificação | 1 de 16 |
 | Com rectificação | 16 de 16 |
+
+Remedido em 27/12/2026 com o ganho de cada canal sorteado, pulso de 0,3% e balanço
+de até 2%: 178 de 400 sem a rectificação e 400 de 400 com ela. O cenário importa:
+quando os canais oscilam em sentidos opostos, o POS se corrige sozinho. O teste é
+`tests/integracao/test_fundo_balanco_de_branco.py`. A simulação dá ao fundo
+exatamente a mesma perturbação do rosto, então o ganho real deve ser menor.
 
 Duas tentativas anteriores foram descartadas por medição, e registrá-las importa
 tanto quanto registrar a que funcionou.
