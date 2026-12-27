@@ -58,6 +58,9 @@ Y_MINIMO, Y_MAXIMO = 40, 250
 Y_MINIMO_LOCALIZACAO = 10
 SATURACAO = 254
 
+# Quanto um pixel pode ser mais escuro ou mais claro que a cor de referência.
+BRILHO_MINIMO, BRILHO_MAXIMO = 0.5, 1.6
+
 
 def mascara_pele(
     imagem_bgr: np.ndarray,
@@ -99,7 +102,19 @@ def mascara_pele(
     return binaria.astype(bool)
 
 
-def selecionar_pele(recorte_bgr: np.ndarray) -> np.ndarray:
+def cor_tipica(recorte_bgr: np.ndarray) -> np.ndarray | None:
+    """Brilho e proporção de verde e vermelho mais comuns do recorte."""
+    planos = recorte_bgr.reshape(-1, 3).astype(float)
+    soma = planos.sum(axis=1)
+    if soma.size == 0 or np.median(soma) <= 0:
+        return None
+    cor = planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
+    return np.array([np.median(soma), *np.median(cor, axis=0)])
+
+
+def selecionar_pele(
+    recorte_bgr: np.ndarray, cor_do_rosto: np.ndarray | None = None
+) -> np.ndarray:
     """Pixels parecidos com a cor predominante do recorte, em qualquer tom de pele.
 
     O recorte já vem de dentro do rosto, então não é preciso perguntar se a cor
@@ -107,17 +122,25 @@ def selecionar_pele(recorte_bgr: np.ndarray) -> np.ndarray:
     tom e por luz: com metade da luz aceitava 0% dos dois tons mais escuros da
     escala Monk, e sob luz fria, 0% dos três mais claros. Aqui a referência é a
     mediana da própria pessoa, e o que sai é cabelo, sombra dura e reflexo.
+
+    `cor_do_rosto` é a cor comum às regiões medidas. Quando a franja cobre metade
+    da testa, a cor mais comum ali é a do cabelo, e é o resto do rosto que diz
+    qual das duas é pele. Se só há diferença de luz, vale a cor do recorte.
     """
+    tipica = cor_tipica(recorte_bgr)
+    if tipica is None:
+        return np.zeros(recorte_bgr.shape[:2], dtype=bool)
+    if cor_do_rosto is not None and not (
+        BRILHO_MINIMO * cor_do_rosto[0] < tipica[0] < BRILHO_MAXIMO * cor_do_rosto[0]
+    ):
+        tipica = cor_do_rosto
+
     planos = recorte_bgr.reshape(-1, 3).astype(float)
     soma = planos.sum(axis=1)
-    brilho_tipico = float(np.median(soma)) if soma.size else 0.0
-    if brilho_tipico <= 0:
-        return np.zeros(recorte_bgr.shape[:2], dtype=bool)
-
-    dentro = (soma > 0.5 * brilho_tipico) & (soma < 1.6 * brilho_tipico)
+    dentro = (soma > BRILHO_MINIMO * tipica[0]) & (soma < BRILHO_MAXIMO * tipica[0])
     dentro &= planos.max(axis=1) < SATURACAO
     cor = planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
-    desvio = np.abs(cor - np.median(cor, axis=0)).max(axis=1)
+    desvio = np.abs(cor - tipica[1:]).max(axis=1)
     # Em pele escura ou com pouca luz o ruído do sensor espalha mais a cor, e a
     # tolerância acompanha esse espalhamento.
     dentro &= desvio <= max(0.05, 4.0 * float(np.median(desvio)))

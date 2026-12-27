@@ -118,7 +118,7 @@ function conectar(url) {
         // Sem repassá-los, uma falha de carregamento vira silêncio e o teste
         // reporta "a câmera não abriu" quando o módulo nem chegou a rodar.
         const ouvinte = ouvintes.get(mensagem.sessionId);
-        if (ouvinte) ouvinte(mensagem);
+        if (typeof ouvinte === 'function') ouvinte(mensagem);
         return;
       }
       const aguardando = pendentes.get(mensagem.id);

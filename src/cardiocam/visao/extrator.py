@@ -18,10 +18,11 @@ from cardiocam.dominio.resultado import Falha, Ok, Resultado
 from cardiocam.visao.fundo import media_do_fundo
 from cardiocam.visao.geometria import Retangulo
 from cardiocam.visao.olhos import DetectorOlhos, Olhos, regioes_ancoradas
-from cardiocam.visao.pele import selecionar_pele
+from cardiocam.visao.pele import cor_tipica, selecionar_pele
 from cardiocam.visao.roi import RegiaoInteresse, regioes_de
 
 PIXELS_MINIMOS = 50
+SEMELHANCA_MINIMA = 0.8
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,7 +149,9 @@ class ExtratorRGB:
             for regiao in regioes_de(caixa_rosto, self.regiao)
         ]
 
-    def _selecao_estavel(self, recorte: np.ndarray, indice: int) -> np.ndarray | None:
+    def _selecao_estavel(
+        self, recorte: np.ndarray, indice: int, pele: np.ndarray
+    ) -> np.ndarray | None:
         """Índice booleano dos pixels a promediar, reaproveitado entre quadros.
 
         Recalcula quando o recorte muda de tamanho, o que acontece quando o
@@ -169,10 +172,8 @@ class ExtratorRGB:
         planos = recorte.reshape(-1, 3).astype(float)
         selecao = np.ones(planos.shape[0], dtype=bool)
 
-        if self.usar_mascara_pele:
-            pele = selecionar_pele(recorte).reshape(-1)
-            if int(np.count_nonzero(pele)) >= self.pixels_minimos:
-                selecao = pele
+        if self.usar_mascara_pele and int(np.count_nonzero(pele)) >= self.pixels_minimos:
+            selecao = pele.reshape(-1)
 
         if self.percentil_descarte > 0 and int(np.count_nonzero(selecao)) > self.pixels_minimos:
             referencia = planos[:, 1]
@@ -185,6 +186,14 @@ class ExtratorRGB:
 
         if int(np.count_nonzero(selecao)) < self.pixels_minimos:
             return None
+
+        # Pixels na divisa entre pele e cabelo entram e saem por ruído, e cada troca
+        # dá um degrau na média. Se a escolha é quase a mesma, vale a anterior.
+        if memorizado is not None and memorizado[0] == forma:
+            anterior = memorizado[1]
+            comuns = np.count_nonzero(anterior & selecao)
+            if comuns >= SEMELHANCA_MINIMA * np.count_nonzero(anterior | selecao):
+                return anterior
 
         self._selecoes[indice] = (forma, selecao)
         return selecao
@@ -238,16 +247,20 @@ class ExtratorRGB:
                 )
             )
 
+        recortes = [regiao.recortar(quadro) for regiao in regioes]
+        cores = [cor for cor in map(cor_tipica, recortes) if cor is not None]
+        cor_do_rosto = np.median(cores, axis=0) if cores else None
+
         acumulado: list[np.ndarray] = []
         area_total = 0
         pixels_pele = 0
-        for indice, regiao in enumerate(regioes):
-            recorte = regiao.recortar(quadro)
+        for indice, recorte in enumerate(recortes):
             if recorte.size == 0:
                 continue
             area_total += recorte.shape[0] * recorte.shape[1]
-            pixels_pele += int(np.count_nonzero(selecionar_pele(recorte)))
-            selecao = self._selecao_estavel(recorte, indice)
+            pele = selecionar_pele(recorte, cor_do_rosto)
+            pixels_pele += int(np.count_nonzero(pele))
+            selecao = self._selecao_estavel(recorte, indice, pele)
             if selecao is None:
                 continue
             selecionados = recorte.reshape(-1, 3).astype(float)[selecao]

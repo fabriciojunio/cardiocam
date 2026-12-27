@@ -30,7 +30,7 @@ import {
 function passaFaixaDedo(canal, fps) {
   return passaFaixa(canal.map((x) => -x), fps, BANDA.minHz, BANDA.maxHz);
 }
-import { classificarPele, mediaDaPele } from './pele.js';
+import { classificarPele, medirPele } from './pele.js';
 import { extrairPulso } from './rppg.js';
 
 export const BANDA = { minHz: 0.75, maxHz: 3.3 };
@@ -377,6 +377,7 @@ export class Medidor {
     let pesoTotal = 0;
     let proporcaoPele = 0;
 
+    const recortes = [];
     for (const regiao of regioes) {
       const rx = Math.round(regiao.x * largura);
       const ry = Math.round(regiao.y * altura);
@@ -384,10 +385,11 @@ export class Medidor {
       const ra = Math.max(1, Math.round(regiao.altura * altura));
       if (rx + rl > largura || ry + ra > altura) continue;
 
-      const dados = contexto.getImageData(rx, ry, rl, ra).data;
-      const medida = mediaDaPele(dados, rl, ra);
-      if (!medida) continue;
+      recortes.push(contexto.getImageData(rx, ry, rl, ra).data);
+    }
 
+    for (const medida of medirPele(recortes)) {
+      if (!medida) continue;
       somaR += medida.vermelho * medida.pixels;
       somaG += medida.verde * medida.pixels;
       somaB += medida.azul * medida.pixels;

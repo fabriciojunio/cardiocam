@@ -8,6 +8,7 @@ import pytest
 
 from cardiocam.visao.geometria import Retangulo
 from cardiocam.visao.pele import (
+    cor_tipica,
     Y_MINIMO_LOCALIZACAO,
     selecionar_pele,
     descartar_extremos,
@@ -293,3 +294,19 @@ def test_pele_e_escolhida_em_qualquer_tom_e_luz(tom: str, luz: str) -> None:
 
 def test_recorte_preto_nao_tem_pele() -> None:
     assert not selecionar_pele(np.zeros((20, 20, 3), dtype=np.uint8)).any()
+
+
+@pytest.mark.parametrize("tom", MONK[:8])
+def test_franja_que_cobre_a_testa_nao_e_tomada_por_pele(tom: str) -> None:
+    testa, _ = recorte_de_rosto(tom, LUZES["neutra"])
+    testa[:35] = (testa[:35] * 0.15).astype(np.uint8)
+    bochecha, _ = recorte_de_rosto(tom, LUZES["neutra"])
+    pele = selecionar_pele(testa, cor_tipica(bochecha))
+    assert pele[35:].mean() > 0.8
+    assert pele[:35].mean() < 0.05
+
+
+def test_lado_do_rosto_na_sombra_continua_sendo_pele() -> None:
+    claro, cabelo = recorte_de_rosto(MONK[5], LUZES["neutra"])
+    sombra = (claro * 0.6).astype(np.uint8)
+    assert selecionar_pele(sombra, cor_tipica(claro))[~cabelo].mean() > 0.8

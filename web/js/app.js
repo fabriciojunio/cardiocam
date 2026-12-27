@@ -669,13 +669,11 @@ async function atualizarListaDeCameras() {
   });
 
   const atual = el.dispositivo.value;
-  el.dispositivo.innerHTML = ordenadas
-    .map((c, i) => {
-      const nome = c.label || `Câmera ${i + 1}`;
-      const marca = pareceCameraVirtual(c.label) ? ' (virtual, não recomendada)' : '';
-      return `<option value="${escaparHtml(c.deviceId)}">${escaparHtml(nome + marca)}</option>`;
-    })
-    .join('');
+  el.dispositivo.replaceChildren(...ordenadas.map((c, i) => {
+    const nome = c.label || `Câmera ${i + 1}`;
+    const marca = pareceCameraVirtual(c.label) ? ' (virtual, não recomendada)' : '';
+    return new Option(nome + marca, c.deviceId);
+  }));
 
   // Só restaura a escolha anterior se ela ainda existir: câmera desconectada
   // entre uma tentativa e outra deixaria o seletor apontando para o nada.
@@ -712,23 +710,6 @@ function avisarSeCameraVirtual() {
     'alerta',
   );
   return true;
-}
-
-/**
- * Escapa texto que vai para dentro de HTML montado em string.
- *
- * O rótulo da câmera vem do sistema operacional e do fabricante, não de nós.
- * É improvável que contenha caractere de marcação, mas montar HTML com texto
- * de fora sem escapar é o tipo de coisa que funciona por anos e um dia não
- * funciona.
- */
-function escaparHtml(texto) {
-  return String(texto)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 async function iniciarCamera() {

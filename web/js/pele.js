@@ -30,7 +30,7 @@ const PIXELS_MINIMOS = 30;
 
 /**
  * Decide se um pixel tem cor de pele. Serve só para tirar pescoço e mãos da
- * referência de fundo. Quem escolhe a pele que é medida é `mediaDaPele`, que não
+ * referência de fundo. Quem escolhe a pele que é medida é `medirPele`, que não
  * depende de faixa de cor nenhuma.
  */
 export function classificarPele(r, g, b) {
@@ -56,21 +56,13 @@ function mediana(valores) {
   return Float64Array.from(valores).sort()[valores.length >> 1];
 }
 
-/**
- * Média dos canais sobre a pele de uma região que já está dentro do rosto.
- *
- * A pele é escolhida por semelhança com a cor predominante da própria região, e
- * não por uma faixa fixa de cor. A faixa fixa errava por tom e por luz: com
- * metade da luz aceitava 0% dos dois tons mais escuros da escala Monk, e sob luz
- * fria, 0% dos três mais claros. O que sai aqui é cabelo, sombra dura e reflexo.
- *
- * A média espacial é o que viabiliza a medição: o pulso varia de 0,1% a 1% da
- * intensidade, abaixo do ruído de um pixel, e promediar N pixels divide esse
- * ruído por raiz de N. Por isso entram todos os pixels da região: em pele escura,
- * que devolve menos luz, é o que mantém o sinal acima do ruído.
- */
-export function mediaDaPele(dados, largura, altura) {
-  const total = largura * altura;
+/** Quanto um pixel pode ser mais escuro ou mais claro que a cor de referência. */
+const BRILHO_MINIMO = 0.5;
+const BRILHO_MAXIMO = 1.6;
+
+/** Separa brilho e cor de cada pixel, com o valor mais comum de cada um. */
+function separarCor(dados) {
+  const total = dados.length / 4;
   const soma = new Float64Array(total);
   const vermelho = new Float64Array(total);
   const verde = new Float64Array(total);
@@ -79,13 +71,46 @@ export function mediaDaPele(dados, largura, altura) {
     vermelho[p] = dados[i] / soma[p];
     verde[p] = dados[i + 1] / soma[p];
   }
-  if (total < PIXELS_MINIMOS) return null;
+  const tipica = { brilho: mediana(soma), r: mediana(vermelho), g: mediana(verde) };
+  return { dados, soma, vermelho, verde, tipica };
+}
 
-  const brilho = mediana(soma);
-  const r = mediana(vermelho);
-  const g = mediana(verde);
+/**
+ * Média dos canais sobre a pele de cada região, todas dentro do mesmo rosto.
+ *
+ * A pele é escolhida por semelhança com a cor predominante da própria pessoa, e
+ * não por uma faixa fixa de cor. A faixa fixa errava por tom e por luz: com
+ * metade da luz aceitava 0% dos dois tons mais escuros da escala Monk, e sob luz
+ * fria, 0% dos três mais claros. O que sai aqui é cabelo, sombra dura e reflexo.
+ *
+ * Quando a franja cobre metade da testa, a cor mais comum ali é a do cabelo, e é
+ * o resto do rosto que diz qual das duas é pele.
+ *
+ * A média espacial é o que viabiliza a medição: o pulso varia de 0,1% a 1% da
+ * intensidade, abaixo do ruído de um pixel, e promediar N pixels divide esse
+ * ruído por raiz de N. Por isso entram todos os pixels da região: em pele escura,
+ * que devolve menos luz, é o que mantém o sinal acima do ruído.
+ *
+ * @param {Uint8ClampedArray[]} recortes RGBA de cada região
+ * @returns {Array<object|null>} uma medida por região, nula onde não há pele
+ */
+export function medirPele(recortes) {
+  const regioes = recortes
+    .filter((dados) => dados.length >= 4 * PIXELS_MINIMOS)
+    .map(separarCor);
+  if (!regioes.length) return [];
+  const comum = (campo) => mediana(regioes.map((regiao) => regiao.tipica[campo]));
+  const rosto = { brilho: comum('brilho'), r: comum('r'), g: comum('g') };
+  return regioes.map((regiao) => mediaDaRegiao(regiao, rosto));
+}
+
+function mediaDaRegiao({ dados, soma, vermelho, verde, tipica }, rosto) {
+  const soMudaALuz = tipica.brilho > BRILHO_MINIMO * rosto.brilho
+    && tipica.brilho < BRILHO_MAXIMO * rosto.brilho;
+  const { brilho, r, g } = soMudaALuz ? tipica : rosto;
   if (corImpossivelParaPele(r, g, 1 - r - g)) return null;
 
+  const total = soma.length;
   const desvio = vermelho.map((v, p) => Math.max(Math.abs(v - r), Math.abs(verde[p] - g)));
   // Em pele escura ou com pouca luz o ruído do sensor espalha mais a cor, e a
   // tolerância acompanha esse espalhamento.
@@ -94,7 +119,8 @@ export function mediaDaPele(dados, largura, altura) {
   const promediar = (aceitarSaturado) => {
     let [somaR, somaG, somaB, pixels] = [0, 0, 0, 0];
     for (let p = 0, i = 0; p < total; p++, i += 4) {
-      if (soma[p] < 0.5 * brilho || soma[p] > 1.6 * brilho || desvio[p] > tolerancia) continue;
+      if (soma[p] < BRILHO_MINIMO * brilho || soma[p] > BRILHO_MAXIMO * brilho) continue;
+      if (desvio[p] > tolerancia) continue;
       if (!aceitarSaturado && Math.max(dados[i], dados[i + 1], dados[i + 2]) >= SATURACAO) continue;
       somaR += dados[i];
       somaG += dados[i + 1];
