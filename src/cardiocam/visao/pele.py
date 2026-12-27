@@ -61,6 +61,10 @@ SATURACAO = 254
 # Quanto um pixel pode ser mais escuro ou mais claro que a cor de referência.
 BRILHO_MINIMO, BRILHO_MAXIMO = 0.5, 1.6
 
+# A cor típica é uma mediana, e alguns milhares de pixels bastam para ela. Usar
+# todos custava dez vezes mais tempo por quadro sem mudar a cor encontrada.
+AMOSTRA_DE_COR = 4000
+
 
 def mascara_pele(
     imagem_bgr: np.ndarray,
@@ -102,13 +106,24 @@ def mascara_pele(
     return binaria.astype(bool)
 
 
+def _cor_e_brilho(pixels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Soma dos canais e proporção de verde e vermelho de cada pixel."""
+    planos = pixels.reshape(-1, 3).astype(np.float32)
+    soma = planos.sum(axis=1)
+    return soma, planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
+
+
+def _amostrar(recorte_bgr: np.ndarray) -> np.ndarray:
+    altura, largura = recorte_bgr.shape[:2]
+    passo = max(1, int(np.sqrt(altura * largura / AMOSTRA_DE_COR)))
+    return recorte_bgr[::passo, ::passo]
+
+
 def cor_tipica(recorte_bgr: np.ndarray) -> np.ndarray | None:
     """Brilho e proporção de verde e vermelho mais comuns do recorte."""
-    planos = recorte_bgr.reshape(-1, 3).astype(float)
-    soma = planos.sum(axis=1)
+    soma, cor = _cor_e_brilho(_amostrar(recorte_bgr))
     if soma.size == 0 or np.median(soma) <= 0:
         return None
-    cor = planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
     return np.array([np.median(soma), *np.median(cor, axis=0)])
 
 
@@ -135,16 +150,20 @@ def selecionar_pele(
     ):
         tipica = cor_do_rosto
 
-    planos = recorte_bgr.reshape(-1, 3).astype(float)
-    soma = planos.sum(axis=1)
-    dentro = (soma > BRILHO_MINIMO * tipica[0]) & (soma < BRILHO_MAXIMO * tipica[0])
-    dentro &= planos.max(axis=1) < SATURACAO
-    cor = planos[:, 1:] / np.maximum(soma, 1.0)[:, None]
-    desvio = np.abs(cor - tipica[1:]).max(axis=1)
     # Em pele escura ou com pouca luz o ruído do sensor espalha mais a cor, e a
     # tolerância acompanha esse espalhamento.
-    dentro &= desvio <= max(0.05, 4.0 * float(np.median(desvio)))
-    return dentro.reshape(recorte_bgr.shape[:2])
+    _, cor = _cor_e_brilho(_amostrar(recorte_bgr))
+    desvio = np.abs(cor - tipica[1:]).max(axis=1)
+    tolerancia = max(0.05, 4.0 * float(np.median(desvio)))
+
+    azul, verde, vermelho = (canal.astype(np.float32) for canal in cv2.split(recorte_bgr))
+    soma = azul + verde + vermelho
+    dentro = (soma > BRILHO_MINIMO * tipica[0]) & (soma < BRILHO_MAXIMO * tipica[0])
+    dentro &= recorte_bgr.max(axis=2) < SATURACAO
+    # A comparação é multiplicada pela soma para não dividir pixel por pixel.
+    for canal, proporcao in ((verde, tipica[1]), (vermelho, tipica[2])):
+        dentro &= np.abs(canal - np.float32(proporcao) * soma) <= np.float32(tolerancia) * soma
+    return dentro
 
 
 def proporcao_de_pele(imagem_bgr: np.ndarray) -> float:
