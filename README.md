@@ -1,5 +1,7 @@
 # CardioCam
 
+*[Read this in English](README.en.md)*
+
 **[Abrir no navegador](https://cardiocam.vercel.app)**: funciona no computador e no celular, sem instalar. O vídeo não sai do aparelho.
 
 Mede frequência cardíaca a partir de vídeo, sem encostar na pessoa. A câmera
